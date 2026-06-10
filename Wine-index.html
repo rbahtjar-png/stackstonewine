@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STACKSTONE — Five hundred bottles. By allocation only.</title>
+<meta name="description" content="A limited edition of five hundred bottles, released once a year. Allocation is granted, not purchased.">
+<meta property="og:title" content="STACKSTONE — By allocation only.">
+<meta property="og:description" content="Five hundred bottles. One harvest. Allocation is granted, not purchased.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0a09'/%3E%3Ccircle cx='16' cy='16' r='13.5' fill='none' stroke='%23c9b27c' stroke-width='1'/%3E%3Cpath d='M10.5 21.5v-7h2v-2h2v2h3v-2h2v2h2v7z' fill='none' stroke='%23c9b27c' stroke-width='1'/%3E%3Cpath d='M9 23.5h14' stroke='%23c9b27c' stroke-width='.8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --noir:#0b0a09;
+  --coal:#12100e;
+  --ivory:#f3efe6;
+  --smoke:rgba(243,239,230,.62);
+  --faint:rgba(243,239,230,.34);
+  --champagne:#c9b27c;
+  --champagne-dim:rgba(201,178,124,.5);
+  --hairline:rgba(243,239,230,.16);
+  --ease:cubic-bezier(.16,.84,.28,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--noir);
+  color:var(--ivory);
+  font-family:'Jost',sans-serif;
+  font-weight:300;
+  line-height:1.6;
+  overflow-x:hidden;
+}
+::selection{background:rgba(201,178,124,.3)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:1px solid var(--champagne);outline-offset:4px}
+
+/* ============ Cinematic scene layer ============ */
+#scenes{position:fixed;inset:0;z-index:-2;background:var(--noir)}
+.scene{
+  position:absolute;inset:0;opacity:0;
+  transition:opacity 1.6s var(--ease);
+}
+.scene.active{opacity:1}
+.scene .kb{
+  position:absolute;inset:-6%;
+  background-size:cover;background-position:center;
+  animation:kenburns 36s ease-in-out infinite alternate;
+  filter:saturate(.82) contrast(1.05) brightness(.85);
+}
+.scene:nth-child(2) .kb{animation-duration:42s;animation-direction:alternate-reverse}
+.scene:nth-child(3) .kb{animation-duration:48s}
+.scene:nth-child(4) .kb{animation-duration:40s;animation-direction:alternate-reverse}
+@keyframes kenburns{
+  from{transform:scale(1) translate(0,0)}
+  to{transform:scale(1.1) translate(1.6%, -1.4%)}
+}
+/* darkening + cinematic shading */
+#scenes::after{
+  content:"";position:absolute;inset:0;
+  background:
+    linear-gradient(180deg, rgba(11,10,9,.78) 0%, rgba(11,10,9,.45) 28%, rgba(11,10,9,.55) 62%, rgba(11,10,9,.92) 100%),
+    radial-gradient(ellipse at 50% 42%, transparent 38%, rgba(11,10,9,.66) 100%);
+}
+/* film grain */
+#grain{
+  position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.10;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  mix-blend-mode:overlay;
+}
+
+/* ============ Nav ============ */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:26px clamp(22px,5vw,54px);
+  mix-blend-mode:normal;
+}
+.nav .mono{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ivory)}
+.nav .mono span{
+  font-family:'Jost';font-size:11px;font-weight:400;
+  letter-spacing:.42em;text-transform:uppercase;color:var(--smoke);
+}
+.nav a.alloc{
+  font-size:11px;font-weight:400;letter-spacing:.34em;text-transform:uppercase;
+  color:var(--ivory);text-decoration:none;
+  padding-bottom:5px;border-bottom:1px solid var(--hairline);
+  transition:border-color .4s var(--ease),color .4s var(--ease);
+}
+.nav a.alloc:hover{border-color:var(--champagne);color:var(--champagne)}
+
+/* ============ Sections ============ */
+/* scroll vine */
+#vine{position:absolute;top:0;left:0;z-index:1;pointer-events:none;overflow:visible}
+#vine-path{fill:none;stroke:#c9b27c;stroke-width:1.6;stroke-linecap:round;opacity:.55}
+#vine-path-soft{fill:none;stroke:#c9b27c;stroke-width:4.5;stroke-linecap:round;opacity:.08}
+.vdeco{opacity:0;transform:scale(.6);transform-origin:center;transition:opacity 1s var(--ease),transform 1s var(--ease)}
+.vdeco.on{opacity:1;transform:scale(1)}
+.vdeco path{fill:rgba(201,178,124,.08);stroke:#c9b27c;stroke-width:1.1;opacity:.7}
+.vdeco circle{fill:rgba(201,178,124,.1);stroke:#c9b27c;stroke-width:.9;opacity:.75}
+.vdeco line{stroke:#c9b27c;stroke-width:1;opacity:.6}
+
+section{
+  position:relative;z-index:2;min-height:100svh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:120px clamp(22px,6vw,60px);
+  text-align:center;
+}
+.eyebrow{
+  font-size:10.5px;font-weight:400;letter-spacing:.5em;text-transform:uppercase;
+  color:var(--champagne);margin-bottom:30px;
+}
+.rule{
+  width:46px;height:1px;background:var(--champagne-dim);
+  margin:34px auto;
+}
+h1,h2{font-family:'Marcellus',serif;font-weight:400}
+.serif-i{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:400}
+
+/* hero */
+.hero h1{
+  font-size:clamp(46px,9.5vw,118px);
+  letter-spacing:clamp(.18em,2.4vw,.34em);
+  text-indent:clamp(.18em,2.4vw,.34em);
+  line-height:1;color:var(--ivory);
+}
+.hero .crest{margin-bottom:42px}
+.hero .sub{
+  margin-top:38px;font-family:'Cormorant Garamond',serif;font-style:italic;
+  font-size:clamp(19px,2.6vw,25px);color:var(--smoke);letter-spacing:.02em;
+}
+.hero .descend{
+  position:absolute;bottom:44px;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:14px;
+  font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:var(--faint);
+  text-decoration:none;
+}
+.hero .descend .line{width:1px;height:54px;background:linear-gradient(var(--faint),transparent);overflow:hidden;position:relative}
+.hero .descend .line::after{
+  content:"";position:absolute;top:-100%;left:0;width:1px;height:100%;
+  background:var(--champagne);animation:drip 2.8s var(--ease) infinite;
+}
+@keyframes drip{0%{top:-100%}60%,100%{top:100%}}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(26px);transition:opacity 1.1s var(--ease),transform 1.1s var(--ease)}
+.rv.in{opacity:1;transform:none}
+.rv.d1{transition-delay:.15s}.rv.d2{transition-delay:.3s}.rv.d3{transition-delay:.45s}
+
+/* manifesto */
+.manifesto blockquote{
+  font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:400;
+  font-size:clamp(26px,4.4vw,44px);line-height:1.35;max-width:760px;color:var(--ivory);
+}
+.manifesto p{
+  max-width:520px;color:var(--smoke);font-size:15px;letter-spacing:.04em;line-height:1.9;
+  margin-top:26px;
+}
+.manifesto .num{
+  font-family:'Marcellus',serif;color:var(--champagne);letter-spacing:.1em;
+}
+
+/* the wine */
+.wine h2{font-size:clamp(28px,4vw,40px);letter-spacing:.22em;text-indent:.22em;margin-bottom:8px}
+.bottles{
+  display:flex;align-items:flex-end;justify-content:center;
+  gap:clamp(26px,6vw,84px);margin:54px 0 10px;flex-wrap:wrap;
+}
+.bottle-fig{display:flex;flex-direction:column;align-items:center;gap:22px}
+.bottle-fig svg{filter:drop-shadow(0 34px 50px rgba(0,0,0,.75))}
+.bottle-cap{font-size:10.5px;letter-spacing:.4em;text-transform:uppercase;color:var(--smoke)}
+.bottle-cap b{display:block;font-weight:400;color:var(--ivory);margin-bottom:5px;letter-spacing:.46em}
+.plinth{
+  width:min(620px,80vw);height:1px;margin:0 auto;
+  background:linear-gradient(90deg,transparent,var(--champagne-dim),transparent);
+}
+/* spec plate */
+.specs{
+  margin-top:64px;max-width:560px;width:100%;
+  border-top:1px solid var(--hairline);
+}
+.specs div{
+  display:flex;justify-content:space-between;gap:30px;
+  padding:17px 6px;border-bottom:1px solid var(--hairline);
+  font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+}
+.specs dt{color:var(--faint);font-weight:400}
+.specs dd{color:var(--ivory);text-align:right;font-weight:400}
+
+/* allocation */
+.alloc-s h2{font-size:clamp(28px,4vw,40px);letter-spacing:.26em;text-indent:.26em}
+.alloc-s .lede{
+  max-width:540px;color:var(--smoke);font-size:15px;letter-spacing:.04em;line-height:1.95;margin-top:26px;
+}
+.alloc-form{margin-top:54px;width:min(440px,100%);text-align:left}
+.field{margin-bottom:34px}
+.field label{
+  display:block;font-size:10px;letter-spacing:.4em;text-transform:uppercase;
+  color:var(--faint);margin-bottom:10px;
+}
+.field input{
+  width:100%;background:transparent;border:none;
+  border-bottom:1px solid var(--hairline);
+  padding:10px 2px;font-size:17px;font-weight:300;letter-spacing:.04em;color:var(--ivory);
+  border-radius:0;transition:border-color .4s var(--ease);
+}
+.field input:focus{outline:none;border-color:var(--champagne)}
+.field input::placeholder{color:rgba(243,239,230,.22)}
+.alloc-btn{
+  display:block;width:100%;margin-top:14px;
+  background:transparent;border:1px solid var(--champagne-dim);
+  padding:19px;cursor:pointer;
+  font-size:11px;letter-spacing:.44em;text-transform:uppercase;color:var(--ivory);
+  transition:background .5s var(--ease),color .5s var(--ease),border-color .5s var(--ease);
+}
+.alloc-btn:hover{background:var(--champagne);border-color:var(--champagne);color:var(--noir)}
+.alloc-fine{
+  margin-top:26px;font-size:11px;letter-spacing:.14em;color:var(--faint);
+  text-transform:uppercase;text-align:center;line-height:2.1;
+}
+.confirm{display:none;text-align:center;margin-top:60px}
+.confirm.show{display:block}
+.confirm .serif-i{font-size:clamp(22px,3.4vw,30px);color:var(--ivory)}
+.confirm p{margin-top:18px;font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:var(--faint)}
+
+/* footer */
+footer{
+  position:relative;z-index:2;padding:70px 24px 60px;text-align:center;
+  background:linear-gradient(transparent, rgba(5,4,4,.9));
+}
+footer .fmark{margin-bottom:22px}
+footer p{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--faint);line-height:2.4}
+footer a{color:var(--smoke);text-decoration:none}
+
+/* heritage */
+.heritage h2{font-size:clamp(32px,5.4vw,52px);letter-spacing:.3em;text-indent:.3em}
+.heritage .sub{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(18px,2.5vw,23px);color:var(--smoke);margin-top:14px}
+.heritage p{max-width:560px;color:var(--smoke);font-size:15px;letter-spacing:.04em;line-height:1.95;margin-top:26px}
+.heritage p b{font-weight:400;color:var(--ivory)}
+/* wine notes */
+.notes{display:flex;justify-content:center;align-items:flex-start;gap:clamp(24px,5vw,64px);flex-wrap:wrap;margin-top:58px;max-width:1000px}
+.note{width:min(264px,100%)}
+.note h3{font-family:'Marcellus',serif;font-weight:400;font-size:13px;letter-spacing:.32em;text-transform:uppercase;color:var(--ivory)}
+.note .var{font-size:9.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--champagne);margin:9px 0 15px}
+.note p{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:16.5px;color:var(--smoke);line-height:1.65}
+.note .meta{margin-top:15px;font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--faint)}
+
+@media (max-width:640px){
+  .bottles{gap:30px}
+  .specs div{letter-spacing:.14em}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
+  html{scroll-behavior:auto}
+  .rv{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<!-- cinematic background scenes -->
+<div id="scenes" aria-hidden="true">
+  <div class="scene active"><div class="kb" style="background-image:url('https://images.unsplash.com/photo-1504279577054-acfeccf8fc52?auto=format&fit=crop&w=2400&q=80')"></div></div>
+  <div class="scene"><div class="kb" style="background-image:url('https://images.unsplash.com/photo-1464036388609-747537735eab?auto=format&fit=crop&w=2400&q=80')"></div></div>
+  <div class="scene"><div class="kb" style="background-image:url('https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?auto=format&fit=crop&w=2400&q=80')"></div></div>
+  <div class="scene"><div class="kb" style="background-image:url('https://images.unsplash.com/photo-1474722883778-792e7990302f?auto=format&fit=crop&w=2400&q=80')"></div></div>
+  <div class="scene"><div class="kb" style="background-image:url('https://images.unsplash.com/photo-1547595628-c61a29f496f0?auto=format&fit=crop&w=2400&q=80')"></div></div>
+</div>
+<div id="grain" aria-hidden="true"></div>
+
+<svg id="vine" aria-hidden="true">
+  <path id="vine-path-soft" d=""/>
+  <path id="vine-path" d=""/>
+  <g id="vine-deco"></g>
+</svg>
+
+<nav class="nav">
+  <a class="mono" href="#top" aria-label="Stackstone">
+    <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="20" cy="20" r="18.5" stroke="#c9b27c" stroke-width=".9" opacity=".85"/>
+      <path d="M13 26.5v-8.5h2.4v-2.4h2.4v2.4h4.4v-2.4h2.4v2.4h2.4v8.5z" stroke="#c9b27c" stroke-width=".9"/>
+      <path d="M11 28.5h18" stroke="#c9b27c" stroke-width=".7"/>
+      <path d="M12.5 31.5q7.5 -2.4 15 0" stroke="#c9b27c" stroke-width=".6" opacity=".7"/>
+    </svg>
+    <span>Stackstone</span>
+  </a>
+  <a class="alloc" href="#allocation">Allocation</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="top" data-scene="0">
+  <div class="crest rv in">
+    <svg width="150" height="150" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <clipPath id="ring"><circle cx="160" cy="160" r="118"/></clipPath>
+</defs>
+<g stroke="#c9b27c" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <!-- double ring -->
+  <circle cx="160" cy="160" r="140" stroke-width="1.6" opacity=".9"/>
+  <circle cx="160" cy="160" r="132" stroke-width=".7" opacity=".5"/>
+  <circle cx="160" cy="160" r="118" stroke-width=".9" opacity=".75"/>
+
+  <g clip-path="url(#ring)">
+    <!-- vineyard rows on hillside (base) -->
+    <path d="M40 250 q120 -26 240 0" stroke-width="1"/>
+    <path d="M48 264 q112 -22 224 0" stroke-width=".9" opacity=".8"/>
+    <path d="M58 278 q102 -18 204 0" stroke-width=".8" opacity=".6"/>
+    <!-- row tick marks (vines) -->
+    <g stroke-width=".8" opacity=".75">
+      <path d="M80 244 v-7 M110 240 v-8 M195 239 v-8 M228 243 v-7"/>
+      <path d="M92 259 v-6 M205 257 v-6 M236 261 v-6"/>
+    </g>
+
+    <!-- central castle tower -->
+    <g stroke-width="1.5">
+      <!-- crenellations -->
+      <path d="M122 96 v-16 h12 v8 h11 v-8 h12 v8 h12 v-8 h12 v8 h11 v-8 h12 v16"/>
+      <!-- tower walls, slightly tapered -->
+      <path d="M122 96 l-5 142 M198 96 l5 142"/>
+      <!-- base line -->
+      <path d="M112 238 h96"/>
+    </g>
+    <!-- stone coursework -->
+    <g stroke-width=".8" opacity=".85">
+      <path d="M121 118 h78 M120 140 h80 M119 162 h82 M118 184 h84 M117 206 h86 M116 228 h88"/>
+      <!-- offset block joints -->
+      <path d="M142 96 v22 M168 96 v22 M152 118 v22 M182 118 v22 M132 140 v22 M163 140 v22 M192 140 v22 M147 162 v22 M177 162 v22 M134 184 v22 M161 184 v22 M190 184 v22 M148 206 v22 M175 206 v22 M130 228 v10 M199 228 v10"/>
+    </g>
+    <!-- arched gate -->
+    <path d="M148 238 v-26 q12 -14 24 0 v26" stroke-width="1.4"/>
+    <path d="M152 238 v-24 q8 -10 16 0 v24" stroke-width=".6" opacity=".6"/>
+    <!-- arrow slit window -->
+    <path d="M160 122 v14" stroke-width="1.6"/>
+
+    <!-- vine sweeping across the tower -->
+    <g stroke-width="1.3">
+      <path d="M52 196 C 95 178, 120 200, 160 188 C 205 174, 232 196, 268 176"/>
+    </g>
+    <g stroke-width="1">
+      <!-- tendrils -->
+      <path d="M96 188 q-4 -10 4 -14 q8 -4 8 4 q0 6 -7 5"/>
+      <path d="M232 184 q5 -10 12 -8 q7 2 3 9 q-3 5 -8 2"/>
+      <!-- leaves -->
+      <path d="M142 190 q-8 -16 6 -20 q4 12 -6 20 z"/>
+      <path d="M186 182 q12 -14 20 -4 q-8 12 -20 4 z"/>
+      <path d="M70 192 q-10 -10 0 -18 q9 7 0 18 z"/>
+    </g>
+    <!-- grape cluster hanging from vine, left of the gate -->
+    <g stroke-width="1">
+      <path d="M118 192 q3 7 2 11"/>
+      <circle cx="116" cy="210" r="4.2"/>
+      <circle cx="124" cy="210" r="4.2"/>
+      <circle cx="112" cy="218" r="4.2"/>
+      <circle cx="120" cy="218" r="4.2"/>
+      <circle cx="128" cy="218" r="4.2"/>
+      <circle cx="116" cy="226" r="4.2"/>
+      <circle cx="124" cy="226" r="4.2"/>
+      <circle cx="120" cy="234" r="4.2"/>
+    </g>
+    <!-- sun rays behind crenellations -->
+    <g stroke-width=".7" opacity=".5">
+      <path d="M160 62 v-12 M136 66 l-5 -11 M184 66 l5 -11 M115 78 l-9 -8 M205 78 l9 -8"/>
+    </g>
+  </g>
+</g>
+<!-- lettering -->
+<g fill="#c9b27c" font-family="Georgia, serif">
+  <text x="160" y="306" font-size="10" text-anchor="middle" letter-spacing="6">M M X X V I</text>
+</g>
+</svg>
+
+  </div>
+  <div class="eyebrow rv in d1">Maison de Vin &mdash; Édition Limitée</div>
+  <h1 class="rv in d2">STACKSTONE</h1>
+  <p class="sub rv in d3">Five hundred bottles. One harvest. By allocation only.</p>
+  <a class="descend" href="#manifesto" aria-label="Scroll">
+    <span class="line"></span>
+    Descend
+  </a>
+</section>
+
+<!-- MANIFESTO -->
+<section class="manifesto" id="manifesto" data-scene="1">
+  <div class="eyebrow rv">The House</div>
+  <blockquote class="rv d1">Each October, <span class="num">five hundred</span> numbered<br>bottles leave the cellar.<br>By November, the ledger is closed.</blockquote>
+  <div class="rule rv d2"></div>
+  <p class="rv d2">One walled parcel. One harvest. One release a year. Every bottle is numbered by hand and entered into the House ledger beside the name it belongs to. Nothing reaches a shelf. Nothing is reprinted. Most of the edition is spoken for before the grapes are off the vine.</p>
+  <p class="rv d3">Stackstone is not a label. It is a ledger of five hundred names.</p>
+</section>
+
+<!-- HERITAGE -->
+<section class="heritage" data-scene="2">
+  <div class="eyebrow rv">Provenance</div>
+  <h2 class="rv d1">SHQIPËRIA</h2>
+  <p class="sub rv d1">The highlands of Albania.</p>
+  <div class="rule rv d2"></div>
+  <p class="rv d2">Vines have grown on this land since the Illyrians &mdash; among the oldest wine cultures in Europe, older than the word <i>terroir</i> itself. Between the Accursed Mountains and the Adriatic, on limestone slopes and behind old stone walls, Albania has made wine for well over two thousand years. Quietly. For itself.</p>
+  <p class="rv d3">Stackstone farms a single walled parcel in the northern highlands, planted to <b>Kallmet</b>, the noble red of the north, and <b>Shesh i Bardhë</b>, the country&rsquo;s oldest white. The vineyard&rsquo;s location is not published. Its gates are not open.</p>
+</section>
+
+<!-- THE WINE -->
+<section class="wine" data-scene="3">
+  <div class="eyebrow rv">The Edition</div>
+  <h2 class="rv d1">MMXXVI</h2>
+  <p class="serif-i rv d1" style="color:var(--smoke);font-size:clamp(17px,2.4vw,21px)">Three expressions. One ledger.</p>
+
+  <div class="bottles rv d2">
+    <figure class="bottle-fig">
+      <svg height="340" viewBox="0 0 300 980" fill="none" aria-hidden="true">
+<defs>
+  <linearGradient id="glassB" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#040503"/><stop offset=".08" stop-color="#0d100a"/><stop offset=".24" stop-color="#222b18"/><stop offset=".4" stop-color="#39482a"/><stop offset=".52" stop-color="#28331d"/><stop offset=".68" stop-color="#151b10"/><stop offset=".86" stop-color="#080a06"/><stop offset="1" stop-color="#020302"/></linearGradient>
+  <linearGradient id="specB" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="spec2B" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#e8d8ad" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="foilB" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a7444"/><stop offset=".3" stop-color="#e8d8ad"/><stop offset=".5" stop-color="#c4a96b"/><stop offset=".72" stop-color="#9a8049"/><stop offset="1" stop-color="#6e5a32"/></linearGradient>
+  <linearGradient id="paperB" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#d5cfbf"/><stop offset=".2" stop-color="#f4efe2"/><stop offset=".55" stop-color="#efe9da"/><stop offset=".85" stop-color="#dcd5c3"/><stop offset="1" stop-color="#c2baa6"/>
+  </linearGradient>
+  <linearGradient id="shoulderB" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="groundB" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#000" stop-opacity=".8"/><stop offset=".7" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="soft1B"><feGaussianBlur stdDeviation="2.2"/></filter>
+  <filter id="soft2B"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<ellipse cx="150" cy="916" rx="122" ry="20" fill="url(#groundB)"/>
+<path d="M128 30 h44 v210 c0 12 4 18 10 25 c16 20 30 30 30 80 v469 c0 34 -26 50 -62 50 c-124 0 -62 -16 -62 -50 V345 c0 -50 14 -60 30 -80 c6 -7 10 -13 10 -25 z" fill="url(#glassB)"/>
+<path d="M96 340 c4 -42 18 -52 30 -68 l48 0 c12 16 26 26 30 68 c-34 -13 -74 -13 -108 0z" fill="url(#shoulderB)" filter="url(#soft2B)" opacity=".55"/>
+<rect x="98" y="360" width="9" height="470" rx="4.5" fill="url(#specB)" filter="url(#soft1B)"/>
+<rect x="111" y="380" width="3" height="430" rx="1.5" fill="url(#specB)" opacity=".5"/>
+<rect x="195" y="370" width="5" height="450" rx="2.5" fill="url(#spec2B)" filter="url(#soft1B)"/>
+<rect x="134" y="52" width="4.5" height="180" rx="2" fill="url(#specB)" filter="url(#soft1B)" opacity=".75"/>
+<path d="M124 22 h52 v120 c0 9 -4 14 -10 19 h-32 c-6 -5 -10 -10 -10 -19 z" fill="url(#foilB)"/>
+<ellipse cx="150" cy="22" rx="26" ry="7" fill="#a98f57"/>
+<ellipse cx="150" cy="21" rx="21" ry="5" fill="#6e5a32"/>
+<rect x="124" y="128" width="52" height="1.6" fill="#3a2f1d" opacity=".9"/>
+<rect x="124" y="136" width="52" height="3.2" fill="#3a2f1d" opacity=".22"/>
+<circle cx="150" cy="75" r="14" fill="none" stroke="#2a2214" stroke-width=".9" opacity=".85"/>
+<text x="150" y="80" font-family="Marcellus, Georgia, serif" font-size="11.5" fill="#2a2214" text-anchor="middle">SW</text>
+<rect x="127" y="28" width="6" height="106" fill="url(#specB)" opacity=".45" filter="url(#soft1B)"/>
+<g>
+  <rect x="92" y="540" width="116" height="230" fill="url(#paperB)"/>
+  <rect x="92" y="540" width="7" height="230" fill="#000" opacity=".12"/>
+  <rect x="201" y="540" width="7" height="230" fill="#000" opacity=".15"/>
+  <rect x="100" y="548" width="100" height="214" fill="none" stroke="#9a8456" stroke-width="1"/>
+  <rect x="103" y="551" width="94" height="208" fill="none" stroke="#9a8456" stroke-width=".4"/>
+  <circle cx="150" cy="588" r="19" fill="none" stroke="#8a7444" stroke-width=".9"/>
+  <path d="M141 596 v-11 h3.6 v-3 h2.6 v3 h4.6 v-3 h2.6 v3 h3.6 v11 z" fill="none" stroke="#6e5a32" stroke-width=".9"/>
+  <path d="M135 596 q15 5 30 0" fill="none" stroke="#6e5a32" stroke-width=".7"/>
+  <text x="150" y="636" font-family="Marcellus, Georgia, serif" font-size="11.5" fill="#181410" text-anchor="middle" letter-spacing="2">STACKSTONE</text>
+  <line x1="116" y1="650" x2="184" y2="650" stroke="#9a8456" stroke-width="1"/>
+  <text x="150" y="680" font-family="Cormorant Garamond, Georgia, serif" font-style="italic" font-size="17" fill="#23180f" text-anchor="middle">Blanc</text>
+  <text x="150" y="704" font-family="Marcellus, Georgia, serif" font-size="7.2" fill="#54452a" text-anchor="middle" letter-spacing="1.8">SHESH I BARDHË · MMXXVI</text>
+  <text x="150" y="726" font-family="Marcellus, Georgia, serif" font-size="7" fill="#54452a" text-anchor="middle" letter-spacing="1.6">N° 058 / 150</text>
+  <line x1="132" y1="740" x2="168" y2="740" stroke="#9a8456" stroke-width=".5"/>
+  <text x="150" y="755" font-family="Marcellus, Georgia, serif" font-size="5.4" fill="#7a6f5c" text-anchor="middle" letter-spacing=".8">VERË E BARDHË · MALËSIA E SHQIPËRISË</text>
+</g>
+<ellipse cx="150" cy="872" rx="54" ry="9" fill="#000" opacity=".5" filter="url(#soft1B)"/>
+</svg>
+      <figcaption class="bottle-cap"><b>Blanc</b>N° 001 &ndash; 150</figcaption>
+    </figure>
+    <figure class="bottle-fig">
+      <svg height="430" viewBox="0 0 300 980" fill="none" aria-hidden="true">
+<defs>
+  <linearGradient id="glassN" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#040303"/><stop offset=".08" stop-color="#0e0b09"/><stop offset=".24" stop-color="#281c15"/><stop offset=".4" stop-color="#412e20"/><stop offset=".52" stop-color="#2d2117"/><stop offset=".68" stop-color="#181210"/><stop offset=".86" stop-color="#090707"/><stop offset="1" stop-color="#020202"/></linearGradient>
+  <linearGradient id="specN" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="spec2N" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#e8d8ad" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="foilN" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1b1612"/><stop offset=".3" stop-color="#453a2c"/><stop offset=".5" stop-color="#2a2219"/><stop offset=".72" stop-color="#181310"/><stop offset="1" stop-color="#0b0908"/></linearGradient>
+  <linearGradient id="paperN" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#d5cfbf"/><stop offset=".2" stop-color="#f4efe2"/><stop offset=".55" stop-color="#efe9da"/><stop offset=".85" stop-color="#dcd5c3"/><stop offset="1" stop-color="#c2baa6"/>
+  </linearGradient>
+  <linearGradient id="shoulderN" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="groundN" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#000" stop-opacity=".8"/><stop offset=".7" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="soft1N"><feGaussianBlur stdDeviation="2.2"/></filter>
+  <filter id="soft2N"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<ellipse cx="150" cy="916" rx="122" ry="20" fill="url(#groundN)"/>
+<path d="M128 30 h44 v210 c0 12 4 18 10 25 c16 20 30 30 30 80 v469 c0 34 -26 50 -62 50 c-124 0 -62 -16 -62 -50 V345 c0 -50 14 -60 30 -80 c6 -7 10 -13 10 -25 z" fill="url(#glassN)"/>
+<path d="M96 340 c4 -42 18 -52 30 -68 l48 0 c12 16 26 26 30 68 c-34 -13 -74 -13 -108 0z" fill="url(#shoulderN)" filter="url(#soft2N)" opacity=".55"/>
+<rect x="98" y="360" width="9" height="470" rx="4.5" fill="url(#specN)" filter="url(#soft1N)"/>
+<rect x="111" y="380" width="3" height="430" rx="1.5" fill="url(#specN)" opacity=".5"/>
+<rect x="195" y="370" width="5" height="450" rx="2.5" fill="url(#spec2N)" filter="url(#soft1N)"/>
+<rect x="134" y="52" width="4.5" height="180" rx="2" fill="url(#specN)" filter="url(#soft1N)" opacity=".75"/>
+<path d="M124 22 h52 v120 c0 9 -4 14 -10 19 h-32 c-6 -5 -10 -10 -10 -19 z" fill="url(#foilN)"/>
+<ellipse cx="150" cy="22" rx="26" ry="7" fill="#33291f"/>
+<ellipse cx="150" cy="21" rx="21" ry="5" fill="#110d0b"/>
+<rect x="124" y="128" width="52" height="1.6" fill="#c9b27c" opacity=".9"/>
+<rect x="124" y="136" width="52" height="3.2" fill="#c9b27c" opacity=".22"/>
+<circle cx="150" cy="75" r="14" fill="none" stroke="#c9b27c" stroke-width=".9" opacity=".85"/>
+<text x="150" y="80" font-family="Marcellus, Georgia, serif" font-size="11.5" fill="#c9b27c" text-anchor="middle">SW</text>
+<rect x="127" y="28" width="6" height="106" fill="url(#specN)" opacity=".45" filter="url(#soft1N)"/>
+<g>
+  <rect x="92" y="540" width="116" height="230" fill="url(#paperN)"/>
+  <rect x="92" y="540" width="7" height="230" fill="#000" opacity=".12"/>
+  <rect x="201" y="540" width="7" height="230" fill="#000" opacity=".15"/>
+  <rect x="100" y="548" width="100" height="214" fill="none" stroke="#9a8456" stroke-width="1"/>
+  <rect x="103" y="551" width="94" height="208" fill="none" stroke="#9a8456" stroke-width=".4"/>
+  <circle cx="150" cy="588" r="19" fill="none" stroke="#8a7444" stroke-width=".9"/>
+  <path d="M141 596 v-11 h3.6 v-3 h2.6 v3 h4.6 v-3 h2.6 v3 h3.6 v11 z" fill="none" stroke="#6e5a32" stroke-width=".9"/>
+  <path d="M135 596 q15 5 30 0" fill="none" stroke="#6e5a32" stroke-width=".7"/>
+  <text x="150" y="636" font-family="Marcellus, Georgia, serif" font-size="11.5" fill="#181410" text-anchor="middle" letter-spacing="2">STACKSTONE</text>
+  <line x1="116" y1="650" x2="184" y2="650" stroke="#9a8456" stroke-width="1"/>
+  <text x="150" y="680" font-family="Cormorant Garamond, Georgia, serif" font-style="italic" font-size="17" fill="#23180f" text-anchor="middle">Cuvée N° I</text>
+  <text x="150" y="704" font-family="Marcellus, Georgia, serif" font-size="7.2" fill="#54452a" text-anchor="middle" letter-spacing="1.8">KALLMET · MMXXVI</text>
+  <text x="150" y="726" font-family="Marcellus, Georgia, serif" font-size="7" fill="#54452a" text-anchor="middle" letter-spacing="1.6">N° 217 / 500</text>
+  <line x1="132" y1="740" x2="168" y2="740" stroke="#9a8456" stroke-width=".5"/>
+  <text x="150" y="755" font-family="Marcellus, Georgia, serif" font-size="5.4" fill="#7a6f5c" text-anchor="middle" letter-spacing=".8">VERË E KUQE · MALËSIA E SHQIPËRISË</text>
+</g>
+<ellipse cx="150" cy="872" rx="54" ry="9" fill="#000" opacity=".5" filter="url(#soft1N)"/>
+</svg>
+      <figcaption class="bottle-cap"><b>Cuvée N° I</b>N° 001 &ndash; 500</figcaption>
+    </figure>
+    <figure class="bottle-fig">
+      <svg height="465" viewBox="0 0 360 980" fill="none" aria-hidden="true">
+<defs>
+  <linearGradient id="glassI" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#040303"/><stop offset=".08" stop-color="#0e0b09"/><stop offset=".24" stop-color="#281c15"/><stop offset=".4" stop-color="#412e20"/><stop offset=".52" stop-color="#2d2117"/><stop offset=".68" stop-color="#181210"/><stop offset=".86" stop-color="#090707"/><stop offset="1" stop-color="#020202"/></linearGradient>
+  <linearGradient id="specI" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="spec2I" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#e8d8ad" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="foilI" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a7444"/><stop offset=".3" stop-color="#e8d8ad"/><stop offset=".5" stop-color="#c4a96b"/><stop offset=".72" stop-color="#9a8049"/><stop offset="1" stop-color="#6e5a32"/></linearGradient>
+  <linearGradient id="paperI" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#d5cfbf"/><stop offset=".2" stop-color="#f4efe2"/><stop offset=".55" stop-color="#efe9da"/><stop offset=".85" stop-color="#dcd5c3"/><stop offset="1" stop-color="#c2baa6"/>
+  </linearGradient>
+  <linearGradient id="shoulderI" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="groundI" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#000" stop-opacity=".8"/><stop offset=".7" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="soft1I"><feGaussianBlur stdDeviation="2.2"/></filter>
+  <filter id="soft2I"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<ellipse cx="180" cy="916" rx="150" ry="20" fill="url(#groundI)"/>
+<path d="M152 30 h56 v210 c0 12 4 18 10 25 c16 20 36 30 36 80 v469 c0 34 -26 50 -92 50 c-184 0 -92 -16 -92 -50 V345 c0 -50 14 -60 36 -80 c6 -7 10 -13 10 -25 z" fill="url(#glassI)"/>
+<path d="M110 340 c4 -42 18 -52 30 -68 l60 0 c12 16 26 26 30 68 c-42 -13 -98 -13 -140 0z" fill="url(#shoulderI)" filter="url(#soft2I)" opacity=".55"/>
+<rect x="110" y="360" width="9" height="470" rx="4.5" fill="url(#specI)" filter="url(#soft1I)"/>
+<rect x="125" y="380" width="3" height="430" rx="1.5" fill="url(#specI)" opacity=".5"/>
+<rect x="243" y="370" width="5" height="450" rx="2.5" fill="url(#spec2I)" filter="url(#soft1I)"/>
+<rect x="160" y="52" width="4.5" height="180" rx="2" fill="url(#specI)" filter="url(#soft1I)" opacity=".75"/>
+<path d="M147 22 h66 v120 c0 9 -4 14 -10 19 h-46 c-6 -5 -10 -10 -10 -19 z" fill="url(#foilI)"/>
+<ellipse cx="180" cy="22" rx="33" ry="7" fill="#a98f57"/>
+<ellipse cx="180" cy="21" rx="27" ry="5" fill="#6e5a32"/>
+<rect x="147" y="128" width="66" height="1.6" fill="#3a2f1d" opacity=".9"/>
+<rect x="147" y="136" width="66" height="3.2" fill="#3a2f1d" opacity=".22"/>
+<circle cx="180" cy="75" r="14" fill="none" stroke="#2a2214" stroke-width=".9" opacity=".85"/>
+<text x="180" y="80" font-family="Marcellus, Georgia, serif" font-size="11.5" fill="#2a2214" text-anchor="middle">SW</text>
+<rect x="151" y="28" width="6" height="106" fill="url(#specI)" opacity=".45" filter="url(#soft1I)"/>
+<g>
+  <rect x="104" y="540" width="152" height="230" fill="url(#paperI)"/>
+  <rect x="104" y="540" width="7" height="230" fill="#000" opacity=".12"/>
+  <rect x="249" y="540" width="7" height="230" fill="#000" opacity=".15"/>
+  <rect x="112" y="548" width="136" height="214" fill="none" stroke="#9a8456" stroke-width="1"/>
+  <rect x="115" y="551" width="130" height="208" fill="none" stroke="#9a8456" stroke-width=".4"/>
+  <circle cx="180" cy="588" r="19" fill="none" stroke="#8a7444" stroke-width=".9"/>
+  <path d="M171 596 v-11 h3.6 v-3 h2.6 v3 h4.6 v-3 h2.6 v3 h3.6 v11 z" fill="none" stroke="#6e5a32" stroke-width=".9"/>
+  <path d="M165 596 q15 5 30 0" fill="none" stroke="#6e5a32" stroke-width=".7"/>
+  <text x="180" y="636" font-family="Marcellus, Georgia, serif" font-size="11.5" fill="#181410" text-anchor="middle" letter-spacing="2">STACKSTONE</text>
+  <line x1="140" y1="650" x2="220" y2="650" stroke="#9a8456" stroke-width="1"/>
+  <text x="180" y="680" font-family="Cormorant Garamond, Georgia, serif" font-style="italic" font-size="17" fill="#23180f" text-anchor="middle">L’Impériale</text>
+  <text x="180" y="704" font-family="Marcellus, Georgia, serif" font-size="7.2" fill="#54452a" text-anchor="middle" letter-spacing="1.8">KALLMET · VRESHTA TË VJETRA</text>
+  <text x="180" y="726" font-family="Marcellus, Georgia, serif" font-size="7" fill="#54452a" text-anchor="middle" letter-spacing="1.6">SIX LITRES · N° 007 / 012</text>
+  <line x1="158" y1="740" x2="202" y2="740" stroke="#9a8456" stroke-width=".5"/>
+  <text x="180" y="755" font-family="Marcellus, Georgia, serif" font-size="5.4" fill="#7a6f5c" text-anchor="middle" letter-spacing=".8">DOUZE EXEMPLAIRES · MMXXVI</text>
+</g>
+<ellipse cx="180" cy="872" rx="70" ry="9" fill="#000" opacity=".5" filter="url(#soft1I)"/>
+</svg>
+      <figcaption class="bottle-cap"><b>L&rsquo;Impériale</b>N° 001 &ndash; 012</figcaption>
+    </figure>
+  </div>
+  <div class="plinth rv d2"></div>
+
+  <div class="notes rv d3">
+    <div class="note">
+      <h3>Blanc</h3>
+      <div class="var">Shesh i Bardhë &mdash; 150 bottles</div>
+      <p>White blossom, pear skin and crushed mountain stone. Raised twelve months in old oak, untouched and unhurried.</p>
+      <div class="meta">Alc. 13% &middot; 750 ml &middot; Serve 10&ndash;12&deg;C</div>
+    </div>
+    <div class="note">
+      <h3>Cuvée N° I</h3>
+      <div class="var">Kallmet &mdash; 500 bottles</div>
+      <p>Dark cherry, mountain herbs, cured tobacco and graphite. Thirty months in new French oak. Built to outlive its owner.</p>
+      <div class="meta">Alc. 14.5% &middot; 750 ml &middot; Serve 16&ndash;18&deg;C</div>
+    </div>
+    <div class="note">
+      <h3>L&rsquo;Impériale</h3>
+      <div class="var">Kallmet, old vines &mdash; 12 bottles</div>
+      <p>The heart of the harvest, raised in a single cask and bottled in six litres. One is kept by the House. Eleven are not.</p>
+      <div class="meta">Alc. 14.5% &middot; 6 L &middot; By private arrangement</div>
+    </div>
+  </div>
+
+  <dl class="specs rv d3">
+    <div><dt>Edition</dt><dd>500 bottles, numbered by hand</dd></div>
+    <div><dt>Provenance</dt><dd>A single walled parcel, northern Albania</dd></div>
+    <div><dt>Varieties</dt><dd>Kallmet &middot; Shesh i Bardhë</dd></div>
+    <div><dt>Élevage</dt><dd>30 months, new French oak</dd></div>
+    <div><dt>Release</dt><dd>Once a year, in October</dd></div>
+    <div><dt>Retail</dt><dd>None. Allocation only</dd></div>
+  </dl>
+</section>
+
+<!-- ALLOCATION -->
+<section class="alloc-s" id="allocation" data-scene="4">
+  <div class="eyebrow rv">The List</div>
+  <h2 class="rv d1">ALLOCATION</h2>
+  <p class="lede rv d2">Allocation is granted, not purchased. Each application is reviewed privately by the House. We do not disclose availability, and we do not discuss the list. If selected, you will hear from us.</p>
+
+  <form class="alloc-form rv d3" id="alloc-form" autocomplete="off">
+    <div class="field">
+      <label for="f-name">Full name</label>
+      <input id="f-name" type="text" required placeholder="As it should appear in the ledger">
+    </div>
+    <div class="field">
+      <label for="f-email">Private email</label>
+      <input id="f-email" type="email" required placeholder="you@example.com">
+    </div>
+    <button class="alloc-btn" type="submit">Request Allocation</button>
+    <p class="alloc-fine">Applications are reviewed in the order received.<br>Selection is at the sole discretion of the House.</p>
+  </form>
+
+  <div class="confirm" id="confirm">
+    <p class="serif-i">Your request has been received.</p>
+    <p>If selected, the House will contact you.<br>There is nothing further to do.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="fmark">
+    <svg width="44" height="44" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="20" cy="20" r="18.5" stroke="#c9b27c" stroke-width=".8" opacity=".8"/>
+      <path d="M13 26.5v-8.5h2.4v-2.4h2.4v2.4h4.4v-2.4h2.4v2.4h2.4v8.5z" stroke="#c9b27c" stroke-width=".9"/>
+      <path d="M11 28.5h18" stroke="#c9b27c" stroke-width=".7"/>
+      <path d="M12.5 31.5q7.5 -2.4 15 0" stroke="#c9b27c" stroke-width=".6" opacity=".7"/>
+    </svg>
+  </div>
+  <p>Stackstone Wine &mdash; Malësia e Shqipërisë &mdash; MMXXVI<br>
+  <a href="mailto:stackstonellc.fl@gmail.com">stackstonellc.fl@gmail.com</a><br>
+  You must be 21 or older to request allocation. Please enjoy responsibly.<br>
+  &copy; 2026 Stackstone. All rights reserved.</p>
+</footer>
+
+<script>
+/* scene crossfade driven by section in view */
+const scenes = document.querySelectorAll('#scenes .scene');
+const sceneSections = document.querySelectorAll('section[data-scene]');
+const sObs = new IntersectionObserver((entries)=>{
+  entries.forEach(en=>{
+    if(en.isIntersecting){
+      const i = parseInt(en.target.dataset.scene,10);
+      scenes.forEach((s,j)=>s.classList.toggle('active', j===i));
+    }
+  });
+},{threshold:0.52});
+sceneSections.forEach(s=>sObs.observe(s));
+
+/* reveal on scroll */
+const rObs = new IntersectionObserver((entries)=>{
+  entries.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); rObs.unobserve(en.target);} });
+},{threshold:0.25});
+document.querySelectorAll('.rv:not(.in)').forEach(el=>rObs.observe(el));
+
+/* allocation form */
+/* ===== the vine: draws itself down the page as you scroll ===== */
+const vineSvg = document.getElementById('vine');
+const vinePath = document.getElementById('vine-path');
+const vineSoft = document.getElementById('vine-path-soft');
+const vineDeco = document.getElementById('vine-deco');
+const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let vineLen = 0, decoItems = [];
+
+function leafMarkup(flip){
+  return `<path d="M0 0 C ${flip?'':'-'}16 -8, ${flip?'':'-'}20 -26, ${flip?'':'-'}4 -32 C ${flip?'-':''}4 -18, ${flip?'-':''}2 -8, 0 0 Z"/>`;
+}
+function grapeMarkup(){
+  let c = '<line x1="0" y1="0" x2="0" y2="10"/>';
+  const pos=[[-5,16],[5,16],[-9,24],[0,24],[9,24],[-5,32],[5,32],[0,40]];
+  pos.forEach(p=>{ c+=`<circle cx="${p[0]}" cy="${p[1]}" r="4.6"/>`; });
+  return c;
+}
+function buildVine(){
+  const H = document.body.scrollHeight;
+  const W = document.documentElement.clientWidth;
+  vineSvg.setAttribute('width', W);
+  vineSvg.setAttribute('height', H);
+  vineSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const cx = W/2;
+  const amp = Math.min(W*0.3, 330);
+  const y0 = window.innerHeight*0.82;
+  const yEnd = H - 320;
+  const seg = Math.max(440, window.innerHeight*0.62);
+  let d = `M ${cx} ${y0}`, dir = 1;
+  for(let y=y0; y<yEnd; y+=seg){
+    const ny = Math.min(y+seg, yEnd);
+    d += ` C ${cx+amp*dir} ${y+seg*0.36}, ${cx+amp*dir} ${y+seg*0.68}, ${cx} ${ny}`;
+    dir *= -1;
+  }
+  vinePath.setAttribute('d', d);
+  vineSoft.setAttribute('d', d);
+  vineLen = vinePath.getTotalLength();
+  vinePath.style.strokeDasharray = vineLen;
+  vineSoft.style.strokeDasharray = vineLen;
+  vinePath.style.strokeDashoffset = vineLen;
+  vineSoft.style.strokeDashoffset = vineLen;
+
+  // decorations along the path
+  vineDeco.innerHTML = '';
+  decoItems = [];
+  let n = 0;
+  for(let t=240; t<vineLen-160; t+=300){
+    const p = vinePath.getPointAtLength(t);
+    const p2 = vinePath.getPointAtLength(Math.min(t+2, vineLen));
+    const ang = Math.atan2(p2.y-p.y, p2.x-p.x)*180/Math.PI;
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('class','vdeco');
+    const isGrape = (n % 4 === 3);
+    if(isGrape){
+      g.setAttribute('transform',`translate(${p.x},${p.y})`);
+      g.innerHTML = grapeMarkup();
+    } else {
+      const flip = n % 2 === 0;
+      g.setAttribute('transform',`translate(${p.x},${p.y}) rotate(${ang-90})`);
+      g.innerHTML = leafMarkup(flip);
+    }
+    g.dataset.t = t;
+    vineDeco.appendChild(g);
+    decoItems.push(g);
+    n++;
+  }
+}
+let vineTicking = false;
+function updateVine(){
+  vineTicking = false;
+  if(!vineLen) return;
+  const H = document.body.scrollHeight;
+  const drawn = Math.max(0, Math.min(1, (window.scrollY + window.innerHeight*0.78) / H)) * vineLen;
+  vinePath.style.strokeDashoffset = vineLen - drawn;
+  vineSoft.style.strokeDashoffset = vineLen - drawn;
+  decoItems.forEach(g=>{ g.classList.toggle('on', parseFloat(g.dataset.t) < drawn - 40); });
+}
+function onVineScroll(){ if(!vineTicking){ vineTicking = true; requestAnimationFrame(updateVine); } }
+
+window.addEventListener('load', ()=>{
+  buildVine();
+  if(prefersReduced){
+    vinePath.style.strokeDashoffset = 0;
+    vineSoft.style.strokeDashoffset = 0;
+    decoItems.forEach(g=>g.classList.add('on'));
+  } else {
+    updateVine();
+    window.addEventListener('scroll', onVineScroll, {passive:true});
+  }
+});
+let vineResize;
+window.addEventListener('resize', ()=>{
+  clearTimeout(vineResize);
+  vineResize = setTimeout(()=>{ buildVine(); updateVine(); }, 220);
+});
+
+document.getElementById('alloc-form').addEventListener('submit',(e)=>{
+  e.preventDefault();
+  const name = document.getElementById('f-name').value.trim();
+  const email = document.getElementById('f-email').value.trim();
+  if(!name || !email) return;
+  const body = encodeURIComponent(`Allocation request\n\nName: ${name}\nEmail: ${email}\n\nSubmitted via stackstonewine`);
+  window.location.href = `mailto:stackstonellc.fl@gmail.com?subject=${encodeURIComponent('Allocation Request — '+name)}&body=${body}`;
+  document.getElementById('alloc-form').style.display='none';
+  document.getElementById('confirm').classList.add('show');
+});
+</script>
+</body>
+</html>
